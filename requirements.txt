@@ -1,5 +1,5 @@
 PySide6>=6.6
-requests>=2.31
+requests>=2.34.2
 rmscene>=0.7
 lxml>=5.4
 readability-lxml>=0.8
