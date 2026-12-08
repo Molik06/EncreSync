@@ -102,7 +102,7 @@ jobs:
             installer\Setup.cs installer\BuildInfo.cs
           if ($LASTEXITCODE -ne 0) { exit 1 }
           Get-ChildItem release | Format-Table Name, Length
-      - name: Installateur - mise en page de 100 à 175 % (écran du runner : 1024x768)
+      - name: Installateur - mise en page de 100 à 175 % (écran du runner 1024x768)
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force shots | Out-Null
