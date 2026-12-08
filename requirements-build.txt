@@ -13,12 +13,12 @@ charset_normalizer==3.5.3
 idna==3.21
 urllib3==2.8.0
 rmscene==0.8.0
-packaging==23.2
+packaging==26.4
 lxml==6.2.1
 lxml_html_clean==0.4.7
 cssselect==1.6.0
 chardet==7.7.0
-readability-lxml==0.8.4.1
+readability-lxml==0.9
 pyinstaller==6.22.3
 pyinstaller-hooks-contrib==2026.11
 altgraph==0.17.5
