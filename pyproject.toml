@@ -1,0 +1,26 @@
+[project]
+name = "encresync"
+dynamic = ["version"]
+description = "Synchronisation USB de la reMarkable Paper Pro vers le PC, sans cloud ni abonnement"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = [".venv", "build", "dist", "release"]
+
+[tool.ruff.lint]
+# erreurs, style, bugs probables, modernisation, simplifications, ordre des imports
+select = ["E", "F", "W", "B", "UP", "SIM", "I"]
+ignore = [
+  "SIM105",  # try/except/pass explicite, plus lisible ici que contextlib.suppress
+  "SIM108",  # pas de ternaires forcés
+  "UP007", "UP045",  # Optional[...] gardé pour la lisibilité
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E402", "E741", "E501"]   # les tests préparent l environnement avant d importer
+"tools/*" = ["E402"]
+"encre/style.py" = ["E501"]     # feuille de style Qt : une règle par ligne
