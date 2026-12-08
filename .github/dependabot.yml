@@ -1,10 +1,20 @@
-# Propose automatiquement les mises à jour de sécurité des dépendances et des actions GitHub.
+# Mises à jour des dépendances et des actions GitHub, proposées en pull request et testées par la CI.
 version: 2
 updates:
   - package-ecosystem: pip
     directory: /
     schedule:
       interval: weekly
+    # requirements.txt ne fixe que des minimums : seules les versions exactes de requirements-build.txt bougent.
+    versioning-strategy: increase-if-necessary
+    groups:
+      pyside6:
+        patterns: ["PySide6*", "shiboken6"]
+      pyinstaller:
+        patterns: ["pyinstaller*", "altgraph", "pefile", "pywin32-ctypes"]
+      autres:
+        patterns: ["*"]
+        exclude-patterns: ["PySide6*", "shiboken6", "pyinstaller*", "altgraph", "pefile", "pywin32-ctypes"]
   - package-ecosystem: github-actions
     directory: /
     schedule:

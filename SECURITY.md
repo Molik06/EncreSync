@@ -17,6 +17,7 @@ Indique la version d'EncreSync, les étapes pour reproduire et l'impact possible
 | Exe distribué | Les variables d'environnement de test (`ENCRESYNC_*`) sont ignorées : rien ne peut détourner la source des mises à jour. |
 | Mod fonds d'écran (facultatif) | xovi et randomSleepScreen sont figés sur une version précise et vérifiés par SHA-256 avant d'être copiés sur la tablette. |
 | Compilation | Chaque version est construite et testée sur les serveurs de GitHub, à partir du code public de ce dépôt. Les pull requests ne peuvent rien publier. |
+| Dépendances | Versions exactes figées pour l'exe (`requirements-build.txt`) ; chaque mise à jour proposée par Dependabot passe par toute la CI avant d'être publiée. |
 
 ## Limites connues
 

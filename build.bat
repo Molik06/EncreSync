@@ -15,7 +15,7 @@ if not exist ".venv\Scripts\python.exe" (
 )
 call ".venv\Scripts\activate.bat"
 python -m pip install --upgrade pip >nul
-pip install -r requirements.txt pyinstaller
+pip install -r requirements.txt pyinstaller -c requirements-build.txt
 if errorlevel 1 goto :err
 
 echo.

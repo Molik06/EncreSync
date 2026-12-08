@@ -7,7 +7,7 @@
 [![Windows 10 et 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge)](#installer)
 [![Python 3.15 inclus](https://img.shields.io/badge/Python%203.15-inclus-3776AB?style=for-the-badge&logo=python&logoColor=white)](#développer)
 [![Licence MIT](https://img.shields.io/badge/licence-MIT-2E7D32?style=for-the-badge)](LICENSE)
-[![Build](https://img.shields.io/github/actions/workflow/status/Molik06/EncreSync/release.yml?branch=main&style=for-the-badge&label=build)](https://github.com/Molik06/EncreSync/actions/workflows/release.yml)
+[![Build](https://img.shields.io/github/actions/workflow/status/Molik06/EncreSync/release.yml?branch=main&event=push&style=for-the-badge&label=build)](https://github.com/Molik06/EncreSync/actions/workflows/release.yml)
 
 # EncreSync
 
@@ -245,7 +245,7 @@ flowchart LR
 | **Réseau** | Aucun compte, aucun serveur EncreSync. Connexions sortantes : la tablette en USB, GitHub pour les mises à jour, MyScript si tu l'actives, les sites des articles que tu ajoutes. |
 | **Secrets** | Aucun identifiant dans le code. Tes clés MyScript sont chiffrées par Windows (DPAPI), lisibles par ta seule session. |
 | **Mises à jour** | HTTPS uniquement, taille et SHA-256 vérifiées, extraction protégée, auto-test avant remplacement, retour automatique en cas d'échec. |
-| **Build** | Chaque exe est construit et testé par GitHub Actions depuis ce dépôt public. Les pull requests ne peuvent rien publier. |
+| **Build** | Chaque exe est construit et testé par GitHub Actions depuis ce dépôt public, avec des dépendances aux versions figées. Les pull requests ne peuvent rien publier. |
 
 Détails et signalement d'une faille : [SECURITY.md](SECURITY.md).
 
@@ -256,9 +256,11 @@ Python **3.14 ou plus récent** (3.15 recommandé, c'est la version de l'exe).
 ```
 git clone https://github.com/Molik06/EncreSync.git
 cd EncreSync
-python -m pip install -r requirements.txt
+python -m pip install -r requirements.txt -c requirements-build.txt
 python run.py
 ```
+
+`requirements-build.txt` fige les versions exactes avec lesquelles l'exe est construit ; Dependabot propose les mises à jour, testées par la CI avant toute publication.
 
 Tests (une fausse tablette HTTP et un faux SSH remplacent la vraie, aucun matériel requis) :
 
