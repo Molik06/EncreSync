@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 1.3.2 — 2026-12-08
+- **Installateur** : la fenêtre s'adapte à l'échelle d'affichage de Windows (125 %, 150 %…). Avant, la première case était masquée et les boutons coupés. Contrôle automatique de la mise en page à chaque build.
+- **Licence** : le code n'est plus sous licence MIT, tous droits réservés.
+
 ## 1.3.1 — 2026-12-08
 - **Dépôt public** : l'installation et les mises à jour ne demandent plus aucun jeton. Le jeton GitHub enregistré par la 1.3.0 est effacé automatiquement du PC.
 - **Installateur** : trois options à cocher (raccourci Bureau, lancer avec Windows, ouvrir à la fin). Python 3.15 est inclus dans l'exe : rien d'autre à installer.

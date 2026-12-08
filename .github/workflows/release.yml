@@ -102,12 +102,12 @@ jobs:
             installer\Setup.cs installer\BuildInfo.cs
           if ($LASTEXITCODE -ne 0) { exit 1 }
           Get-ChildItem release | Format-Table Name, Length
-      - name: Installateur - mise en page à 100, 150 et 200 %
+      - name: Installateur - mise en page de 100 à 175 % (écran du runner : 1024x768)
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force shots | Out-Null
           $bad = 0
-          foreach ($z in '1', '1.5', '2') {
+          foreach ($z in '1', '1.25', '1.5', '1.75') {
             $png = Join-Path (Resolve-Path shots) "setup-$z.png"
             $p = Start-Process -FilePath release\EncreSync-Setup.exe -ArgumentList '--screenshot', "`"$png`"", '--ui-scale', $z -Wait -PassThru
             Write-Host "Zoom $z : code $($p.ExitCode)"; Get-Content "$png.txt" -ErrorAction SilentlyContinue
