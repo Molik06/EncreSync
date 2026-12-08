@@ -289,6 +289,13 @@ namespace EncreSyncSetup
     {
         public static string Hex(byte[] b) { return BitConverter.ToString(b).Replace("-", "").ToLowerInvariant(); }
 
+        /// Petit fichier JSON écrit par EncreSync (marqueur d'installation, résultat) ; null s'il est absent ou illisible.
+        static Dictionary<string, object> ReadJson(string path)
+        {
+            try { return new JavaScriptSerializer().DeserializeObject(File.ReadAllText(path, Encoding.UTF8)) as Dictionary<string, object>; }
+            catch (Exception) { return null; }
+        }
+
         public static string FileSha(string p)
         {
             using (SHA256 sha = SHA256.Create())
