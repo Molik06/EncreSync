@@ -459,7 +459,7 @@ def banner_svg(theme: str) -> str:
     rng = random.Random(11)
     # --- texte et pastilles (à gauche)
     pills, x = [], 74
-    for txt in ("Windows 10 / 11", "Open source · MIT", "Mises à jour intégrées"):
+    for txt in ("Windows 10 / 11", "Sans Wi-Fi ni compte", "Mises à jour intégrées"):
         w = len(txt) * 8.3 + 34
         pills.append(f'<rect x="{x}" y="296" width="{w:.0f}" height="36" rx="18" fill="{c["pill"]}" '
                      f'stroke="{c["pill_line"]}"/><text x="{x + w / 2:.0f}" y="319" text-anchor="middle" '

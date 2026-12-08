@@ -3,7 +3,8 @@ name = "encresync"
 dynamic = ["version"]
 description = "Synchronisation USB de la reMarkable Paper Pro vers le PC, sans cloud ni abonnement"
 readme = "README.md"
-license = "MIT"
+license = "LicenseRef-Proprietary"
+classifiers = ["License :: Other/Proprietary License", "Private :: Do Not Upload"]
 requires-python = ">=3.11"
 
 [tool.ruff]

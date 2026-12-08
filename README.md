@@ -6,12 +6,12 @@
 [![Dernière version](https://img.shields.io/github/v/release/Molik06/EncreSync?style=for-the-badge&label=version&color=161616)](https://github.com/Molik06/EncreSync/releases/latest)
 [![Windows 10 et 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge)](#installer)
 [![Python 3.15 inclus](https://img.shields.io/badge/Python%203.15-inclus-3776AB?style=for-the-badge&logo=python&logoColor=white)](#développer)
-[![Licence MIT](https://img.shields.io/badge/licence-MIT-2E7D32?style=for-the-badge)](LICENSE)
+[![Tous droits réservés](https://img.shields.io/badge/licence-tous%20droits%20r%C3%A9serv%C3%A9s-B71C1C?style=for-the-badge)](#licence)
 [![Build](https://img.shields.io/github/actions/workflow/status/Molik06/EncreSync/release.yml?branch=main&event=push&style=for-the-badge&label=build)](https://github.com/Molik06/EncreSync/actions/workflows/release.yml)
 
 # EncreSync
 
-> ✒️ **Projet indépendant et open source**, non affilié à reMarkable AS. Il passe uniquement par l'interface web USB intégrée à la tablette.
+> ✒️ **Projet indépendant, code source consultable** (tous droits réservés), non affilié à reMarkable AS. Il passe uniquement par l'interface web USB intégrée à la tablette.
 
 **Tes notes de [reMarkable Paper Pro](https://remarkable.com/products/remarkable-paper/pro) sur ton PC Windows, par simple câble USB. Sans Wi-Fi, sans compte, sans abonnement.**
 
@@ -289,7 +289,7 @@ tests/            fausse tablette, 4 suites de tests, test de bout en bout Windo
 
 **Publier une version.** Incrémente `__version__` dans `encre/__init__.py`, ajoute la section correspondante dans le [CHANGELOG](CHANGELOG.md), pousse sur `main`. La CI vérifie le code sous Linux, construit et teste l'exe sous Windows (installation, mise à jour, désinstallation), publie une pré-version, la réinstalle depuis GitHub, puis la promeut en dernière version.
 
-Les contributions sont bienvenues : ouvre une issue pour en discuter, puis une pull request avec `ruff check .` et les tests au vert.
+Les signalements de bugs et les idées sont bienvenus dans les [issues](https://github.com/Molik06/EncreSync/issues). Les pull requests ne sont pas acceptées : le code n'est pas sous licence libre (voir [Licence](#licence)).
 
 ## Marques
 
@@ -297,4 +297,8 @@ reMarkable et Paper Pro sont des marques de reMarkable AS. EncreSync n'est ni af
 
 ## Licence
 
-[MIT](LICENSE). L'exe embarque Qt pour Python (PySide6), distribué sous LGPLv3 : ses bibliothèques restent des fichiers séparés et remplaçables dans le dossier d'installation. xovi et randomSleepScreen ne sont pas inclus : l'outil des fonds de veille les télécharge depuis leurs dépôts d'origine.
+**Aucune licence : tous droits réservés © 2026 Molik06.**
+
+Le code est public pour la transparence (tu peux vérifier ce que fait l'exe) et EncreSync est gratuit pour un usage personnel. En revanche, sans autorisation écrite de l'auteur, il est interdit de copier, modifier, redistribuer ou republier tout ou partie de ce code, des visuels ou de l'exe. Les conditions d'utilisation de GitHub permettent seulement de consulter le dépôt et d'en créer un fork sur GitHub.
+
+L'exe embarque Qt pour Python (PySide6), distribué sous LGPLv3 : ses bibliothèques restent des fichiers séparés et remplaçables dans le dossier d'installation. xovi et randomSleepScreen ne sont pas inclus : l'outil des fonds de veille les télécharge depuis leurs dépôts d'origine.

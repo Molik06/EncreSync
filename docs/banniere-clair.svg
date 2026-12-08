@@ -19,7 +19,7 @@
   <g font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif">
     <text x="74" y="236" font-size="25" fill="#2F2C28">Tes notes de Paper Pro sur ton PC, par câble.</text>
     <text x="74" y="270" font-size="18" fill="#6F6A61">Sans Wi-Fi · sans compte · sans abonnement · 100 % local</text>
-    <rect x="74" y="296" width="158" height="36" rx="18" fill="#FFFFFF" stroke="#DDD6CA"/><text x="153" y="319" text-anchor="middle" font-size="15" fill="#2F2C28">Windows 10 / 11</text><rect x="244.5" y="296" width="175" height="36" rx="18" fill="#FFFFFF" stroke="#DDD6CA"/><text x="332" y="319" text-anchor="middle" font-size="15" fill="#2F2C28">Open source · MIT</text><rect x="431.6" y="296" width="217" height="36" rx="18" fill="#FFFFFF" stroke="#DDD6CA"/><text x="540" y="319" text-anchor="middle" font-size="15" fill="#2F2C28">Mises à jour intégrées</text>
+    <rect x="74" y="296" width="158" height="36" rx="18" fill="#FFFFFF" stroke="#DDD6CA"/><text x="153" y="319" text-anchor="middle" font-size="15" fill="#2F2C28">Windows 10 / 11</text><rect x="244.5" y="296" width="200" height="36" rx="18" fill="#FFFFFF" stroke="#DDD6CA"/><text x="344" y="319" text-anchor="middle" font-size="15" fill="#2F2C28">Sans Wi-Fi ni compte</text><rect x="456.5" y="296" width="217" height="36" rx="18" fill="#FFFFFF" stroke="#DDD6CA"/><text x="565" y="319" text-anchor="middle" font-size="15" fill="#2F2C28">Mises à jour intégrées</text>
   </g>
   <path d="M798,300 C798,352 906,344 922,256" fill="none" stroke="#A39E94" stroke-width="4" stroke-linecap="round"/>
   <rect x="792" y="286" width="12" height="16" rx="3" fill="#7E796F"/>
