@@ -11,6 +11,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.Drawing.Imaging;
 using System.IO;
 using System.IO.Compression;
 using System.IO.Pipes;
@@ -39,7 +40,8 @@ namespace EncreSyncSetup
     class Options
     {
         public bool Silent, NoLaunch, SelfTest, Desktop = true, Autostart = true;
-        public string FromZip, Sha256, Target, Tag, ResultFile;
+        public string FromZip, Sha256, Target, Tag, ResultFile, Screenshot;
+        public float UiScale = 1f;
 
         public static Options Parse(string[] a)
         {
@@ -61,6 +63,12 @@ namespace EncreSyncSetup
                     case "--target": o.Target = Next(a, ref i); break;
                     case "--tag": o.Tag = Next(a, ref i); break;
                     case "--result-file": o.ResultFile = Next(a, ref i); break;
+                    // Contrôle de mise en page (CI) : capture de la fenêtre, avec un zoom simulé (1.5 = écran à 150 %).
+                    case "--screenshot": o.Screenshot = Next(a, ref i); break;
+                    case "--ui-scale":
+                        float z;
+                        if (float.TryParse(Next(a, ref i), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out z) && z >= 0.5f && z <= 4f) o.UiScale = z;
+                        break;
                 }
             }
             if (o.Silent && !desktopSet) o.Desktop = false;
@@ -505,24 +513,48 @@ namespace EncreSyncSetup
         bool working;
         public int ExitCode = 1;
 
-        static Label MakeLabel(string text, int x, int y, int w, int h)
+        // Mise en page en colonne (FlowLayoutPanel) : chaque élément prend la hauteur dont il a besoin, quelle que soit
+        // l'échelle d'affichage de Windows (100 %, 150 %, 200 %…) ou la taille du texte. Plus aucune coordonnée en dur.
+        readonly float scale;
+        int S(int v) { return (int)Math.Round(v * scale); }
+
+        static float ScreenScale()
+        {
+            try { using (Graphics g = Graphics.FromHwnd(IntPtr.Zero)) return Math.Max(1f, g.DpiX / 96f); }
+            catch (Exception) { return 1f; }
+        }
+
+        Label MakeLabel(string text, int width, int gap)
         {
             Label l = new Label();
             l.Text = text;
-            l.Location = new Point(x, y);
-            l.Size = new Size(w, h);
-            l.AutoSize = false;
+            l.AutoSize = true;
+            l.MinimumSize = new Size(width, 0);
+            l.MaximumSize = new Size(width, 0);
+            l.Margin = new Padding(0, 0, 0, gap);
             return l;
         }
 
-        static CheckBox MakeCheck(string text, bool on, int y)
+        CheckBox MakeCheck(string text, bool on, int gap)
         {
             CheckBox c = new CheckBox();
             c.Text = text;
             c.Checked = on;
-            c.Location = new Point(30, y);
             c.AutoSize = true;
+            c.Margin = new Padding(0, 0, 0, gap);
             return c;
+        }
+
+        Button MakeButton(string text)
+        {
+            Button b = new Button();
+            b.Text = text;
+            b.AutoSize = true;
+            b.AutoSizeMode = AutoSizeMode.GrowOnly;
+            b.MinimumSize = new Size(S(104), S(30));
+            b.Padding = new Padding(S(8), 0, S(8), 0);
+            b.Margin = new Padding(S(8), 0, 0, 0);
+            return b;
         }
 
         string TargetPath() { return string.IsNullOrEmpty(opt.Target) ? Paths.DefaultTarget : Path.GetFullPath(opt.Target); }
@@ -530,60 +562,118 @@ namespace EncreSyncSetup
         public SetupForm(Options o)
         {
             opt = o;
+            float zoom = o.UiScale;
+            scale = ScreenScale() * zoom;
             SuspendLayout();
-            AutoScaleDimensions = new SizeF(96F, 96F);
-            AutoScaleMode = AutoScaleMode.Dpi;
-            Font = new Font("Segoe UI", 9.75F);
+            AutoScaleMode = AutoScaleMode.None;   // l'échelle est appliquée ici même (S), pas par WinForms
+            Font = new Font("Segoe UI", 9.75F * zoom);
             Text = "Installer EncreSync";
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = Paper;
             ForeColor = Ink;
-            ClientSize = new Size(560, 410);
+            AutoSize = true;
+            AutoSizeMode = AutoSizeMode.GrowOnly;
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch (Exception) { }
 
-            Label title = MakeLabel("EncreSync", 28, 16, 500, 40);
-            title.Font = new Font("Georgia", 20F);
-            Label sub = MakeLabel("Ta reMarkable synchronisée par câble USB — sans cloud, sans abonnement", 30, 58, 500, 22);
+            int w = S(500);
+            FlowLayoutPanel main = new FlowLayoutPanel();
+            main.FlowDirection = FlowDirection.TopDown;
+            main.WrapContents = false;
+            main.AutoSize = true;
+            main.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            main.Location = new Point(0, 0);
+            main.Margin = new Padding(0);
+            main.Padding = new Padding(S(28), S(14), S(28), S(18));
+
+            Label title = MakeLabel("EncreSync", w, S(2));
+            title.Font = new Font("Georgia", 20F * zoom);
+            Label sub = MakeLabel("Ta reMarkable synchronisée par câble USB — sans cloud, sans abonnement", w, S(12));
             sub.ForeColor = Muted;
-            info = MakeLabel("Recherche de la dernière version…", 30, 92, 500, 44);
-            desktopBox = MakeCheck("Créer un raccourci sur le Bureau", opt.Desktop, 146);
-            autostartBox = MakeCheck("Lancer EncreSync avec Windows (synchro dès que la tablette est branchée)", opt.Autostart, 174);
-            launchBox = MakeCheck("Ouvrir EncreSync à la fin de l'installation", !opt.NoLaunch, 202);
+            info = MakeLabel("Recherche de la dernière version…", w, S(12));
+            info.MinimumSize = new Size(w, S(40));
+            desktopBox = MakeCheck("Créer un raccourci sur le Bureau", opt.Desktop, S(6));
+            autostartBox = MakeCheck("Lancer EncreSync avec Windows (synchro dès que la tablette est branchée)", opt.Autostart, S(6));
+            launchBox = MakeCheck("Ouvrir EncreSync à la fin de l'installation", !opt.NoLaunch, S(12));
             Label location = MakeLabel("Dossier : " + TargetPath() + "\r\nSans droits administrateur. Rien à installer d'autre : Python est inclus dans l'exe. " +
-                                       "Tes notes, tes réglages et la tablette ne sont jamais touchés.", 30, 234, 500, 46);
+                                       "Tes notes, tes réglages et la tablette ne sont jamais touchés.", w, S(12));
             location.ForeColor = Muted;
-            location.Font = new Font("Segoe UI", 8.25F);
+            location.Font = new Font("Segoe UI", 8.25F * zoom);
             bar = new ProgressBar();
-            bar.Location = new Point(30, 290);
-            bar.Size = new Size(500, 16);
+            bar.Size = new Size(w, S(16));
+            bar.Margin = new Padding(0, 0, 0, S(8));
             bar.Maximum = 100;
-            status = MakeLabel("", 30, 314, 500, 44);
-            goButton = new Button();
-            goButton.Text = "Installer";
-            goButton.Location = new Point(316, 366);
-            goButton.Size = new Size(104, 30);
+            status = MakeLabel("", w, S(8));
+            status.MinimumSize = new Size(w, S(40));
+
+            goButton = MakeButton("Installer");
             goButton.Enabled = false;
             goButton.Click += delegate { if (release == null) Probe(); else RunInstall(); };
-            closeButton = new Button();
-            closeButton.Text = "Fermer";
-            closeButton.Location = new Point(426, 366);
-            closeButton.Size = new Size(104, 30);
+            closeButton = MakeButton("Fermer");
             closeButton.Click += delegate
             {
                 if (working) { cancelRequested = true; SetStatus("Annulation…", Muted); }
                 else Close();
             };
+            FlowLayoutPanel buttons = new FlowLayoutPanel();
+            buttons.FlowDirection = FlowDirection.RightToLeft;   // boutons alignés à droite
+            buttons.WrapContents = false;
+            buttons.AutoSize = true;
+            buttons.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            buttons.MinimumSize = new Size(w, 0);
+            buttons.Margin = new Padding(0);
+            buttons.Controls.AddRange(new Control[] { closeButton, goButton });
+
+            main.Controls.AddRange(new Control[] { title, sub, info, desktopBox, autostartBox, launchBox, location, bar, status, buttons });
+            Controls.Add(main);
             AcceptButton = goButton;
-            Controls.AddRange(new Control[] { title, sub, info, desktopBox, autostartBox, launchBox, location, bar, status, goButton, closeButton });
             ResumeLayout(false);
             PerformLayout();
-            Shown += delegate { Probe(); };
+            Shown += delegate { if (opt.Screenshot == null) Probe(); };
             FormClosing += delegate (object s, FormClosingEventArgs e)
             {
                 if (working) { e.Cancel = true; cancelRequested = true; SetStatus("Annulation…", Muted); }
             };
+        }
+
+        // --- Contrôle de mise en page (CI) : textes les plus longs possibles, puis vérification que rien ne déborde.
+        public void FillSample()
+        {
+            info.Text = "EncreSync 1.3.1 est prêt à être installé (62 Mo).\r\nVersion actuellement installée : 1.3.0.";
+            goButton.Text = "Mettre à jour";
+            goButton.Enabled = true;
+            SetStatus("Téléchargement impossible : vérifie ta connexion Internet puis réessaie. Rien n'a été modifié sur ton PC.", ErrColor);
+            PerformLayout();
+        }
+
+        public string LayoutProblem()
+        {
+            List<string> problems = new List<string>();
+            Check(this, problems);
+            return problems.Count == 0 ? null : string.Join("\r\n", problems.ToArray());
+        }
+
+        void Check(Control parent, List<string> problems)
+        {
+            Rectangle client = ClientRectangle;
+            List<Control> kids = new List<Control>();
+            foreach (Control c in parent.Controls) if (c.Visible) kids.Add(c);
+            for (int i = 0; i < kids.Count; i++)
+            {
+                Control c = kids[i];
+                string name = c.GetType().Name + " « " + c.Text.Split('\r')[0] + " »";
+                Rectangle r = RectangleToClient(c.RectangleToScreen(c.ClientRectangle));
+                if (!client.Contains(r)) problems.Add(name + " dépasse de la fenêtre : " + r + " hors de " + client);
+                if (c is Label || c is CheckBox || c is Button)
+                {
+                    Size need = c.GetPreferredSize(new Size(c.Width, 0));
+                    if (need.Height > c.Height || (!(c is Label) && need.Width > c.Width)) problems.Add(name + " est coupé : " + need + " requis, " + c.Size + " disponible");
+                }
+                for (int j = i + 1; j < kids.Count; j++)
+                    if (c.Bounds.IntersectsWith(kids[j].Bounds)) problems.Add(name + " chevauche " + kids[j].GetType().Name);
+                Check(c, problems);
+            }
         }
 
         void UI(Action a)
@@ -766,6 +856,30 @@ namespace EncreSyncSetup
         }
 
         [STAThread]
+        // Capture la fenêtre (sans réseau) et vérifie que rien n'est coupé ni ne se chevauche. Code 0 = mise en page correcte.
+        static int Screenshot(Options o)
+        {
+            using (SetupForm f = new SetupForm(o))
+            {
+                f.ShowInTaskbar = false;
+                f.StartPosition = FormStartPosition.Manual;
+                f.Location = new Point(0, 0);
+                f.Show();
+                Application.DoEvents();
+                f.FillSample();
+                Application.DoEvents();
+                string problem = f.LayoutProblem();
+                using (Bitmap b = new Bitmap(f.Width, f.Height))
+                {
+                    f.DrawToBitmap(b, new Rectangle(0, 0, f.Width, f.Height));
+                    b.Save(o.Screenshot, ImageFormat.Png);
+                }
+                File.WriteAllText(o.Screenshot + ".txt", problem ?? "OK", Encoding.UTF8);
+                f.Close();
+                return problem == null ? 0 : 1;
+            }
+        }
+
         static int Main(string[] args)
         {
             try { ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12 | (SecurityProtocolType)12288; }
@@ -777,6 +891,7 @@ namespace EncreSyncSetup
             if (o.Silent) return RunSilent(o);
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            if (o.Screenshot != null) return Screenshot(o);
             SetupForm f = new SetupForm(o);
             Application.Run(f);
             return f.ExitCode;

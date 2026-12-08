@@ -102,6 +102,24 @@ jobs:
             installer\Setup.cs installer\BuildInfo.cs
           if ($LASTEXITCODE -ne 0) { exit 1 }
           Get-ChildItem release | Format-Table Name, Length
+      - name: Installateur - mise en page à 100, 150 et 200 %
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force shots | Out-Null
+          $bad = 0
+          foreach ($z in '1', '1.5', '2') {
+            $png = Join-Path (Resolve-Path shots) "setup-$z.png"
+            $p = Start-Process -FilePath release\EncreSync-Setup.exe -ArgumentList '--screenshot', "`"$png`"", '--ui-scale', $z -Wait -PassThru
+            Write-Host "Zoom $z : code $($p.ExitCode)"; Get-Content "$png.txt" -ErrorAction SilentlyContinue
+            if ($p.ExitCode -ne 0) { $bad = 1 }
+          }
+          exit $bad
+      - name: Captures de l'installateur
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: installateur-captures
+          path: shots
       - name: Tests de bout en bout (installation, mise à jour, retour arrière, désinstallation)
         run: python tests/windows_e2e.py --setup release/EncreSync-Setup.exe --zip release/EncreSync-${{ env.VERSION }}-win64.zip
       - name: Fichiers produits
