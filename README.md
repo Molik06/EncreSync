@@ -72,6 +72,7 @@ Lance `EncreSync-Setup.exe`, coche tes options, clique **Installer**. L'installa
 |:-:|---|---|
 | 🔌 | **Synchro USB** | PDF (notes + annotations) et archive native `.rmdoc`. Seul ce qui a changé est retéléchargé. |
 | 🎓 | **Matières** | Copie tes carnets et tes cours annotés dans tes dossiers de cours (OneDrive, Drive…). Sens unique, rien n'y est jamais supprimé. |
+| 🏷️ | **Étiquettes** | Tes étiquettes de la tablette deviennent des signets dans les PDF, et un index `Étiquettes.html` ouvre chaque exercice à la bonne page. [Détails](#étiquettes). |
 | 🔎 | **Bibliothèque** | L'arborescence de la tablette, avec une recherche dans les noms et dans le texte des carnets convertis. |
 | ✍️ | **Écriture → texte** | Conversion MyScript avec tes propres clés gratuites, export Markdown compatible Obsidian. Optionnelle. |
 | 📥 | **Ajouter** | Glisse des PDF et EPUB, ou colle l'adresse d'un article web : il arrive en EPUB propre, sans pubs. |
@@ -224,6 +225,15 @@ flowchart LR
 </details>
 
 <details>
+<summary><b>Une étiquette ajoutée sur la tablette n'apparaît pas</b></summary>
+
+- Sans clé SSH, la synchro ne voit pas les étiquettes ajoutées seules : **Bibliothèque → Relire les étiquettes**, ou installe la clé (page **Tablette graphique**, une fois).
+- L'index s'ouvre dans ton navigateur. Le lecteur PDF intégré à Edge, Chrome ou Firefox respecte le saut de page ; certaines visionneuses l'ignorent.
+- Un PDF que tu as modifié sur le PC n'est jamais retouché : ses signets ne sont plus mis à jour.
+
+</details>
+
+<details>
 <summary><b>Signaler un bug</b></summary>
 
 - **Réglages → Ouvrir le journal technique**, ou `%APPDATA%\EncreSync\encresync.log`.
@@ -231,6 +241,19 @@ flowchart LR
 - Une faille de sécurité se signale en privé : voir [SECURITY.md](SECURITY.md).
 
 </details>
+
+## Étiquettes
+
+Les étiquettes que tu poses sur la tablette suivent tes cours sur le PC.
+
+| | |
+|---|---|
+| **Étiquettes de page** | « Exercice 1 », « Rappels »… deviennent des **signets** dans le PDF exporté. Les pages qui se suivent sont regroupées : *Exercice 1 (p. 4–8)*. Les pages du PDF ne changent pas. |
+| **Étiquettes de carnet** | Rangent l'index par matière : *Analyse*, *Électrocinétique*… |
+| **Index** | `Étiquettes.html` dans ton dossier synchronisé et dans chaque dossier de matière. Recherche (« td7 exercice 6 »), filtres par étiquette, un clic ouvre le PDF à la bonne page. |
+| **Bibliothèque** | Les étiquettes s'affichent sous chaque carnet, `#rappels` filtre, un double-clic ouvre à la page. |
+
+La tablette ne signale pas l'ajout d'une étiquette comme une modification. Avec la clé SSH de la [tablette graphique](#tablette-graphique), les étiquettes sont relues en direct à chaque synchro, en lecture seule. Sans clé, **Bibliothèque → Relire les étiquettes** les rafraîchit. Option désactivable dans **Réglages**.
 
 ## Tablette graphique
 
@@ -266,7 +289,7 @@ La tablette continue d'afficher ce que tu traces : ouvre un carnet vierge dédi�
 
 | Domaine | Garantie |
 |---|---|
-| **Tablette** | La synchro passe par une vue en lecture seule qui refuse toute écriture. Seuls les fichiers que tu envoies sont écrits. |
+| **Tablette** | La synchro passe par une vue en lecture seule qui refuse toute écriture. Seuls les fichiers que tu envoies sont écrits. Étiquettes et tablette graphique : lecture seule par SSH (`cat`), avec ta clé. |
 | **Réseau** | Aucun compte, aucun serveur EncreSync. Connexions sortantes : la tablette en USB, GitHub pour les mises à jour, MyScript si tu l'actives, les sites des articles que tu ajoutes. |
 | **Secrets** | Aucun identifiant dans le code. Tes clés MyScript sont chiffrées par Windows (DPAPI), lisibles par ta seule session. |
 | **Mises à jour** | HTTPS uniquement, taille et SHA-256 vérifiées, extraction protégée, auto-test avant remplacement, retour automatique en cas d'échec. |
@@ -309,7 +332,7 @@ encre/            l'application (PySide6)
   ui/             une page de l'interface par module
 installer/        EncreSync-Setup.exe (C#, .NET Framework inclus dans Windows)
 tools/            publication, visuels du README, outil des fonds de veille
-tests/            fausse tablette, 6 suites de tests, test de bout en bout Windows
+tests/            fausse tablette, 7 suites de tests, test de bout en bout Windows
 ```
 
 **Publier une version.** Incrémente `__version__` dans `encre/__init__.py`, ajoute la section correspondante dans le [CHANGELOG](CHANGELOG.md), pousse sur `main`. La CI vérifie le code sous Linux, construit et teste l'exe sous Windows (installation, mise à jour, désinstallation), publie une pré-version, la réinstalle depuis GitHub, puis la promeut en dernière version.

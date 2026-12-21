@@ -42,7 +42,7 @@ def selftest() -> int:
         import readability  # noqa: F401
         import rmscene  # noqa: F401
 
-        from . import device, places, stylet, sync, text, ui, updater, webarticle, workers  # noqa: F401
+        from . import device, places, stylet, sync, tags, text, ui, updater, webarticle, workers  # noqa: F401
         from .ui import (  # noqa: F401
             add_page,
             library_page,
@@ -60,6 +60,19 @@ def selftest() -> int:
         data = webarticle.build_epub(art)
         assert data[:2] == b"PK" and b"application/epub+zip" in data[:100]
         assert sync.safe_name("con.txt") == "_con.txt"
+        import tempfile  # signets d'étiquettes : pypdf bien embarqué
+        from pathlib import Path
+
+        from pypdf import PdfReader, PdfWriter
+        with tempfile.TemporaryDirectory() as td:
+            w = PdfWriter()
+            for _ in range(3):
+                w.add_blank_page(100, 100)
+            f = Path(td) / "t.pdf"
+            with open(f, "wb") as fh:
+                w.write(fh)
+            tags.apply_to_pdf(f, f, tags.DocTags(["Analyse"], {2: ["Exercice 1"]}, 3), [])
+            assert PdfReader(str(f)).outline[0].title == "Exercice 1 (p. 2)"
         if sys.platform == "win32":                       # disposition mémoire des structures du stylet Windows
             from . import stylet_win
             sizes = stylet_win.struct_sizes()

@@ -163,6 +163,8 @@ class SyncReport:
     errors: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     updated_docs: list[str] = field(default_factory=list)  # ids dont le contenu a changé
+    tags_updated: int = 0          # PDF dont seuls les signets d'étiquettes ont changé
+    tags_source: str = ""          # ssh | archives | "" (désactivé)
     aborted: bool = False
     duration_s: float = 0.0
 
@@ -199,8 +201,10 @@ class Manifest:
 
 class Syncer:
     def __init__(self, cfg: Config, tablet: Tablet, log: Log = print, progress: Optional[Progress] = None,
-                 should_stop: Callable[[], bool] = lambda: False):
+                 should_stop: Callable[[], bool] = lambda: False, force_tags: bool = False):
         self.cfg = replace(cfg)          # copie figée : changer les réglages pendant la synchro est sans effet
+        self.force_tags = force_tags        # relire les étiquettes via les archives (sans SSH)
+        self.live_tags: Optional[dict] = None   # id -> DocTags lus en direct (SSH)
         self.t = tablet
         self.log = log
         self.progress = progress or (lambda *a: None)
@@ -386,6 +390,99 @@ class Syncer:
                     break
                 cur = cur.parent
 
+    # ------------------------------------------------------------- étiquettes
+    def _read_live_tags(self, rep: SyncReport) -> None:
+        """Étiquettes de tous les documents en une lecture SSH (la date de modification ne les reflète pas)."""
+        from .tags import read_all_ssh
+        try:
+            self.live_tags = read_all_ssh(self.t.host)
+            rep.tags_source = "ssh"
+            self.log(f"Étiquettes lues en direct ({len(self.live_tags)} documents).")
+        except Exception as ex:
+            self.live_tags = None
+            rep.tags_source = "archives"
+            self.log(f"Étiquettes : lues dans les archives ({ex}). « Relire les étiquettes » les rafraîchit.")
+
+    def _tags_for(self, doc_id: str, info: Optional[dict]):
+        from .tags import DocTags
+        if self.live_tags is not None and doc_id in self.live_tags:
+            return self.live_tags[doc_id]
+        return DocTags.from_json((info or {}).get("tags")) if (info or {}).get("tags") else None
+
+    def _bookmark(self, pdf: Path, t, previous: list, name: str) -> tuple[list, str]:
+        """Ajoute les signets d'étiquettes à pdf (sur place). Renvoie (titres ajoutés, signature appliquée)."""
+        from .tags import DocTags, apply_to_pdf
+        t = t or DocTags()
+        if t.empty() and not previous:
+            return [], t.signature()
+        try:
+            titles = apply_to_pdf(pdf, pdf, t, previous)
+            return titles, t.signature()
+        except Exception as ex:
+            self.log(f"  ⚠ Signets impossibles pour {name} : {ex}")
+            return previous, ""
+
+    def _refresh_tags(self, plan: Plan, manifest: Manifest, rep: SyncReport) -> None:
+        """Étiquettes modifiées sans que le document change : met à jour les signets du PDF déjà sur le PC."""
+        for a in plan.actions:
+            d = manifest.docs.get(a.e.id)
+            if not d:
+                continue
+            t = self._tags_for(a.e.id, d)
+            if t is None:
+                continue
+            d["tags"] = t.to_json()
+            rel = d.get("files", {}).get("pdf")
+            if not rel or d.get("pdf_tags") == t.signature():
+                continue
+            f = self.root / rel
+            if not f.exists():
+                continue
+            if d.get("hashes", {}).get("pdf") and content_hash(f, "pdf") != d["hashes"]["pdf"]:
+                self.log(f"  ⚠ {a.e.path} : PDF modifié sur le PC, signets non mis à jour (ta version est gardée).")
+                d["pdf_tags"] = t.signature()
+                continue
+            tmp = self.tmp_dir / f"{a.e.id}.tags.pdf"
+            shutil.copyfile(f, tmp)
+            titles, sig = self._bookmark(tmp, t, d.get("outline", []), a.e.path)
+            if not sig:
+                tmp.unlink(missing_ok=True)
+                continue
+            replace_retry(tmp, f)
+            d["outline"], d["pdf_tags"] = titles, sig
+            d.setdefault("hashes", {})["pdf"] = content_hash(f, "pdf")
+            rep.tags_updated += 1
+            self.log(f"🏷 Signets mis à jour : {a.e.path}")
+        manifest.save()
+
+    def _write_indexes(self, manifest: Manifest) -> None:
+        """Étiquettes.html dans le dossier synchronisé, et dans chaque dossier de matière."""
+        from .tags import INDEX_NAME, DocTags, IndexDoc, _href, write_index
+        tagged = []
+        for d in manifest.docs.values():
+            t = DocTags.from_json(d.get("tags"))
+            pdf = d.get("files", {}).get("pdf")
+            if t.empty() or not pdf:
+                continue
+            tagged.append((d, t, self.root / pdf))
+
+        def docs_for(base: Path, keep) -> list:
+            return [IndexDoc(d.get("name", ""), d.get("path", ""), _href(p, base), t)
+                    for d, t, p in tagged if keep(d)]
+
+        main = self.root / INDEX_NAME
+        if (tagged or main.exists()) and write_index(main, docs_for(self.root, lambda d: True),
+                                                     "Étiquettes de la tablette"):
+            self.log(f"🏷 Index des étiquettes : {main}")
+        for m in self.maps.values():
+            base = Path(m["pc_dir"])
+            if not base.is_dir():
+                continue
+            name = m.get("tablet_path") or ""
+            docs = docs_for(base, lambda d, n=name: d.get("subject") == n)
+            if docs or (base / INDEX_NAME).exists():
+                write_index(base / INDEX_NAME, docs, f"Étiquettes · {name.rsplit('/', 1)[-1] or base.name}")
+
     # ----------------------------------------------------------------- plan
     def plan(self, manifest: Manifest) -> Plan:
         from .text import rmdoc_annotated
@@ -422,6 +519,8 @@ class Syncer:
                             a.move = True
                     if a.sig_changed or k not in files or not (self.root / files[k]).exists():
                         a.need.add(k)
+                if self.force_tags and "rmdoc" in a.targets:
+                    a.need.add("rmdoc")      # « Relire les étiquettes » : archive fraîche
                 if m is not None:
                     old_pdf = files.get("pdf")
                     if "pdf" not in a.targets and old_pdf and not Path(old_pdf).is_absolute():
@@ -454,6 +553,8 @@ class Syncer:
             msg = f"Dossier PC introuvable pour « {name} » : ses documents attendent qu'il soit de nouveau accessible."
             rep.warnings.append(msg)
             self.log("⚠ " + msg)
+        if self.cfg.tags_enabled:
+            self._read_live_tags(rep)
         rep.skipped = len(plan.unchanged)
         self.log(f"{len(plan.new)} nouveau(x), {len(plan.changed)} modifié(s), "
                  f"{len(plan.moved)} déplacé(s), {len(plan.unchanged)} déjà à jour.")
@@ -553,6 +654,9 @@ class Syncer:
             files = dict(info.get("files", {}))
             hashes = dict(info.get("hashes", {}))
             annotated = info.get("annotated")
+            doc_tags = self._tags_for(e.id, info)
+            outline = list(info.get("outline", []))
+            pdf_tags = info.get("pdf_tags", "")
             content_changed = info == {} or (a.sig_changed and e.strong)
             ok = True
             queue = [k for k in ("rmdoc", "pdf") if k in a.need]
@@ -570,6 +674,8 @@ class Syncer:
                 step += 1
                 try:
                     (self.t.download_pdf if k == "pdf" else self.t.download_rmdoc)(e.id, tmp, cb)
+                    if k == "pdf" and self.cfg.tags_enabled:
+                        outline, pdf_tags = self._bookmark(tmp, doc_tags, [], e.path)
                     h = content_hash(tmp, k)
                     old_file = files.get(k)
                     changed, final = self._place(tmp, a.targets[k], e.id, h, hashes.get(k, ""), kind=k)
@@ -584,6 +690,11 @@ class Syncer:
                         self.log(f"  → {a.mapping.get('tablet_path', '')} : {Path(final).name}")
                     if k == "rmdoc":
                         annotated = rmdoc_annotated(self.root / final)
+                        if self.live_tags is None or e.id not in self.live_tags:
+                            from .tags import from_rmdoc
+                            got = from_rmdoc(self.root / final)
+                            if got is not None:
+                                doc_tags = got
                         if a.mapping is not None and e.file_type in IMPORT_TYPES:
                             already = bool(files.get("pdf")) and Path(files["pdf"]).is_absolute()
                             if annotated and "pdf" not in a.targets:
@@ -610,6 +721,9 @@ class Syncer:
                 "files": {k: v for k, v in files.items() if k in a.targets},
                 "hashes": {k: v for k, v in hashes.items() if k in a.targets},
                 "annotated": annotated,
+                "tags": doc_tags.to_json() if doc_tags is not None else info.get("tags"),
+                "outline": outline if "pdf" in files else [],
+                "pdf_tags": pdf_tags if "pdf" in files else "",
                 "subject": (a.mapping or {}).get("tablet_path", ""),
                 "synced_at": datetime.now().strftime("%Y-%m-%dT%H:%M:%S"),
             }
@@ -634,6 +748,14 @@ class Syncer:
                 dirty = True
         if dirty:
             manifest.save()
+
+        if self.cfg.tags_enabled and not rep.aborted:
+            try:
+                self._refresh_tags(plan, manifest, rep)
+                self._write_indexes(manifest)
+            except Exception as ex:                       # les étiquettes ne doivent jamais casser une synchro
+                rep.warnings.append(f"Étiquettes : {ex}")
+                self.log(f"⚠ Étiquettes : {ex}")
 
         self._rescue_tmp()
         self._prune_empty_dirs()

@@ -34,6 +34,41 @@ def open_path(path: Path):
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(path)))
 
 
+def _browser() -> str | None:
+    """Navigateur qui sait ouvrir un PDF à une page précise (#page=N) : Edge, présent sur Windows 10/11."""
+    if sys.platform != "win32":
+        return None
+    import winreg  # type: ignore
+    for hive in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+        try:
+            with winreg.OpenKey(hive, r"Software\Microsoft\Windows\CurrentVersion\App Paths\msedge.exe") as k:
+                path = winreg.QueryValue(k, None)
+                if path and Path(path).exists():
+                    return path
+        except OSError:
+            continue
+    for base in (os.environ.get("PROGRAMFILES(X86)", ""), os.environ.get("PROGRAMFILES", "")):
+        p = Path(base) / "Microsoft" / "Edge" / "Application" / "msedge.exe"
+        if base and p.exists():
+            return str(p)
+    return None
+
+
+def open_pdf_at(path: Path, page: int):
+    """Ouvre le PDF à la page voulue (Edge), sinon simplement avec la visionneuse par défaut."""
+    path = Path(path)
+    if not path.exists():
+        return
+    exe = _browser() if page > 1 else None
+    if exe:
+        try:
+            subprocess.Popen([exe, path.resolve().as_uri() + f"#page={page}"])
+            return
+        except OSError:
+            pass
+    open_path(path)
+
+
 def label(text: str, name: str = "", wrap: bool = False) -> QLabel:
     lab = QLabel(text)
     if name:

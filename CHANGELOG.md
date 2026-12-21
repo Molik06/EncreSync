@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 1.5.0 — 2026-12-21
+- **Étiquettes** : les étiquettes de page de la tablette (« Exercice 1 », « Rappels »…) deviennent des signets dans les PDF exportés, avec les pages consécutives regroupées (*Exercice 1 (p. 4–8)*). Les signets d'origine des PDF importés sont gardés. Les pages ne changent pas.
+- **Index `Étiquettes.html`** dans le dossier synchronisé et dans chaque matière : rangé par matière (étiquette du carnet), recherche, filtres, ouverture du PDF à la bonne page.
+- **Bibliothèque** : étiquettes sous chaque carnet, filtre `#étiquette`, ouverture à la page, boutons « Index des étiquettes » et « Relire les étiquettes ».
+- La tablette ne date pas l'ajout d'une étiquette : relecture directe par SSH (lecture seule) quand la clé est installée, sinon depuis les archives. Mise à jour des signets sans retéléchargement ; un PDF modifié sur le PC n'est jamais retouché.
+- Option dans Réglages, activée par défaut.
+
 ## 1.4.1 — 2026-12-21
 - **Correction** : avec le thème sombre de Windows, le texte des fenêtres de mise à jour et des messages était invisible (noir sur fond noir). EncreSync impose désormais son thème clair partout.
 - La barre de progression des mises à jour n'affiche plus de pourcentage écrasé.

@@ -69,7 +69,11 @@ class SettingsPage(QWidget):
         self.rmdoc.setChecked(cfg.export_rmdoc)
         self.delete = QCheckBox("Retirer du PC ce qui a été supprimé de la tablette (copie gardée dans la corbeille)")
         self.delete.setChecked(cfg.delete_removed)
-        for w in (self.auto, self.pdf, self.rmdoc, self.delete):
+        self.tags_on = QCheckBox("Étiquettes de la tablette : signets dans les PDF + index « Étiquettes.html »")
+        self.tags_on.setChecked(cfg.tags_enabled)
+        self.tags_on.setToolTip("Les étiquettes de page (Exercice 1, Rappels…) deviennent des signets cliquables. "
+                                "Les pages du PDF ne changent pas.")
+        for w in (self.auto, self.pdf, self.rmdoc, self.tags_on, self.delete):
             cl.addWidget(w)
         kr = QHBoxLayout()
         kr.addWidget(label("Conserver l'historique des versions et la corbeille pendant"))
@@ -240,6 +244,7 @@ class SettingsPage(QWidget):
         if not (c.export_pdf or c.export_rmdoc):
             c.export_pdf = True
             self.pdf.setChecked(True)
+        c.tags_enabled = self.tags_on.isChecked()
         c.delete_removed = self.delete.isChecked()
         c.keep_days = int(self.keep.currentData())
         c.text_enabled = self.text_on.isChecked()

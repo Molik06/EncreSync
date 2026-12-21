@@ -23,7 +23,7 @@ from ..workers import (
     ConvertWorker,
     cached_rmdoc,
 )
-from .widgets import label, open_path
+from .widgets import label, open_path, open_pdf_at
 
 if TYPE_CHECKING:
     from .main_window import MainWindow
@@ -42,23 +42,38 @@ class LibraryPage(QWidget):
         head.addWidget(label("Bibliothèque", "h1"))
         head.addStretch()
         self.search = QLineEdit()
-        self.search.setPlaceholderText("Rechercher (titres + texte des notes)…")
+        self.search.setPlaceholderText("Rechercher : titre, texte, ou #étiquette…")
         self.search.setFixedWidth(300)
         self._debounce = QTimer(self)
         self._debounce.setSingleShot(True)
         self._debounce.setInterval(250)
         self._debounce.timeout.connect(self.refresh)
         self.search.textChanged.connect(self._debounce.start)
+        self.b_index = QPushButton("Index des étiquettes")
+        self.b_index.setToolTip("Index des étiquettes (Étiquettes.html) : recherche et liens vers les pages")
+        self.b_index.clicked.connect(self.open_index)
+        self.b_reread = QPushButton("Relire les étiquettes")
+        self.b_reread.setToolTip("Relire les étiquettes de tous les documents. Utile sans clé SSH : ajouter "
+                                 "une étiquette ne change pas la date du carnet (plus lent).")
+        self.b_reread.clicked.connect(lambda: self.win.start_sync(force_tags=True))
         head.addWidget(self.search)
         lay.addLayout(head)
-        lay.addWidget(label("Copie locale de ta tablette. Double-clic pour ouvrir. La recherche fouille aussi "
-                            "le texte des carnets convertis.", "muted", True))
+        lay.addWidget(label("Copie locale de ta tablette. Double-clic pour ouvrir ; sous chaque carnet, ses "
+                            "étiquettes de page ouvrent le PDF à la bonne page. La recherche fouille aussi le texte "
+                            "des carnets convertis ; « #rappels » filtre par étiquette.", "muted", True))
+        tr = QHBoxLayout()
+        tr.addWidget(self.b_index)
+        tr.addWidget(self.b_reread)
+        self.tags_info = label("", "hint", True)
+        tr.addWidget(self.tags_info, 1)
+        lay.addLayout(tr)
 
         self.tree = QTreeWidget()
-        self.tree.setHeaderLabels(["Nom", "Type", "Modifié sur la tablette", "Texte"])
-        self.tree.setColumnWidth(0, 380)
-        self.tree.setColumnWidth(1, 90)
-        self.tree.setColumnWidth(2, 180)
+        self.tree.setHeaderLabels(["Nom", "Type", "Modifié sur la tablette", "Texte", "Étiquettes"])
+        self.tree.setColumnWidth(0, 330)
+        self.tree.setColumnWidth(1, 100)
+        self.tree.setColumnWidth(2, 165)
+        self.tree.setColumnWidth(3, 60)
         self.tree.itemDoubleClicked.connect(self.open_item)
         self.tree.itemSelectionChanged.connect(self.update_buttons)
         lay.addWidget(self.tree, 1)
@@ -89,7 +104,11 @@ class LibraryPage(QWidget):
         return self.win.cfg.effective_text_dir / rel.with_name(rel.name + ".md")
 
     def refresh(self):
+        from ..tags import DocTags, norm, spans
         q = self.search.text().strip().lower()
+        tag_q = norm(q[1:]) if q.startswith("#") else ""
+        if tag_q:
+            q = ""
         self.tree.clear()
         docs = Manifest(Path(self.win.cfg.sync_dir)).docs
         folders: dict[str, QTreeWidgetItem] = {}
@@ -111,6 +130,10 @@ class LibraryPage(QWidget):
         n = 0
         for doc_id, info in sorted(docs.items(), key=lambda kv: kv[1].get("path", "").lower()):
             md = self._text_path(info)
+            dt = DocTags.from_json(info.get("tags"))
+            sp = spans(dt)
+            if tag_q and not any(tag_q in norm(x) for x in [*dt.doc, *(s.tag for s in sp)]):
+                continue
             snippet = ""
             if q and q not in info.get("path", "").lower():          # pas dans le titre : on cherche dans le texte
                 try:
@@ -127,16 +150,46 @@ class LibraryPage(QWidget):
             kind = kinds.get(info.get("type", ""), info.get("type", ""))
             if info.get("subject") and "pdf" not in info.get("files", {}) and info.get("annotated") is False:
                 kind += " · non annoté"
-            it = QTreeWidgetItem([name, kind, mod, "✓" if md.exists() else ""])
+            it = QTreeWidgetItem([name, kind, mod, "✓" if md.exists() else "", ", ".join(dt.doc)])
             it.setData(0, Qt.UserRole, doc_id)
+            for s in sp:
+                if tag_q and tag_q not in norm(s.tag) and not any(tag_q in norm(x) for x in dt.doc):
+                    continue
+                child = QTreeWidgetItem([f"🏷 {s.tag}", s.label, "", "", ""])
+                child.setData(0, Qt.UserRole, doc_id)
+                child.setData(0, Qt.UserRole + 1, s.first)
+                child.setForeground(1, Qt.gray)
+                it.addChild(child)
             if snippet:
                 it.setToolTip(0, snippet)
                 it.setText(3, "✓ trouvé")
             (parent.addChild(it) if parent else self.tree.addTopLevelItem(it))
             n += 1
         self.tree.expandAll()
-        self.info.setText(f"{n} document(s)" + (" trouvé(s)" if q else ""))
+        if not tag_q:                      # les étiquettes de page restent repliées, sauf pendant un filtre
+            for i in range(self.tree.topLevelItemCount()):
+                self._collapse_docs(self.tree.topLevelItem(i))
+        self.info.setText(f"{n} document(s)" + (" trouvé(s)" if q or tag_q else ""))
+        n_tagged = sum(1 for i in docs.values() if DocTags.from_json(i.get("tags")).pages)
+        self.tags_info.setText(f"{n_tagged} document(s) avec des étiquettes de page" if n_tagged else
+                               "Aucune étiquette pour l'instant : ajoute-en sur la tablette, puis synchronise.")
         self.update_buttons()
+
+    def _collapse_docs(self, it: QTreeWidgetItem):
+        if it.data(0, Qt.UserRole):
+            it.setExpanded(False)
+            return
+        for i in range(it.childCount()):
+            self._collapse_docs(it.child(i))
+
+    def open_index(self):
+        from ..tags import INDEX_NAME
+        p = Path(self.win.cfg.sync_dir) / INDEX_NAME
+        if p.exists():
+            open_path(p)
+        else:
+            QMessageBox.information(self, "Étiquettes", "Aucune étiquette pour l'instant : l'index est créé à la "
+                                    "prochaine synchro, dès qu'un carnet a une étiquette sur la tablette.")
 
     def _selected(self) -> tuple[str, dict] | None:
         it = self.tree.currentItem()
@@ -156,11 +209,13 @@ class LibraryPage(QWidget):
                                     and cfg.myscript_app_key) and not busy)
         self.b_text.setToolTip("" if cfg.myscript_app_key else "Renseigne tes clés MyScript dans Réglages.")
         self.b_md.setEnabled(bool(sel and self._text_path(sel[1]).exists()))
+        self.b_reread.setEnabled(self.win.connected and not self.win.busy() and cfg.tags_enabled)
 
     def open_item(self, it):
         sel = self._selected()
         if sel and "pdf" in sel[1].get("files", {}):
-            open_path(Path(self.win.cfg.sync_dir) / sel[1]["files"]["pdf"])
+            page = (it.data(0, Qt.UserRole + 1) if it is not None else None) or 1
+            open_pdf_at(Path(self.win.cfg.sync_dir) / sel[1]["files"]["pdf"], int(page))
 
     def open_text(self):
         sel = self._selected()

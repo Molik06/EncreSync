@@ -28,6 +28,8 @@ python tests\test_matieres.py
 if errorlevel 1 goto :err
 python tests\test_updater.py
 if errorlevel 1 goto :err
+python tests\test_tags.py
+if errorlevel 1 goto :err
 set QT_QPA_PLATFORM=
 
 echo.

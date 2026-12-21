@@ -106,6 +106,9 @@ class Config:
     myscript_hmac_key: str = ""
     myscript_lang: str = "fr_FR"
 
+    # Étiquettes de la tablette -> signets dans les PDF + index Étiquettes.html
+    tags_enabled: bool = True
+
     # Envois
     upload_folder_id: str = ""
     allow_duplicates: bool = False

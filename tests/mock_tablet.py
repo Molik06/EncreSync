@@ -90,6 +90,34 @@ def make_rmdoc(doc_id: str, pages: list[tuple[str, str, str | None, bool]]) -> b
     return z.getvalue()
 
 
+def real_pdf(n: int, title: str) -> bytes:
+    """Vrai PDF de n pages (pour les signets d'étiquettes)."""
+    from pypdf import PdfWriter
+    w = PdfWriter()
+    for _ in range(n):
+        w.add_blank_page(200, 280)
+    w.add_metadata({"/Title": title})
+    b = io.BytesIO()
+    w.write(b)
+    return b.getvalue()
+
+
+def make_tagged_rmdoc(doc_id: str, n: int, doc_tags: list, page_tags: dict) -> bytes:
+    """Carnet de n pages (p1..pn) avec étiquettes : page_tags = {n° de page 1..: [noms]}."""
+    z = io.BytesIO()
+    with zipfile.ZipFile(z, "w") as f:
+        cp = [{"id": f"p{k}", "idx": {"timestamp": "1:2", "value": f"b{k:03d}"}} for k in range(1, n + 1)]
+        cp.insert(1, {"id": "gone", "idx": {"timestamp": "1:2", "value": "b001z"}, "deleted": {"value": 1}})
+        pt = [{"name": nm, "pageId": f"p{k}", "timestamp": 1} for k, names in page_tags.items() for nm in names]
+        f.writestr(f"{doc_id}.content", json.dumps({"cPages": {"pages": cp}, "fileType": "notebook",
+                                                    "tags": [{"name": x, "timestamp": 1} for x in doc_tags],
+                                                    "pageTags": pt}))
+        f.writestr(f"{doc_id}.metadata", "{}")
+        for k in range(1, n + 1):
+            f.writestr(f"{doc_id}/p{k}.rm", rm_page(f"page {k}"))
+    return z.getvalue()
+
+
 class State:
     def __init__(self):
         self.items: dict[str, dict] = {}
@@ -106,6 +134,7 @@ class State:
         self.served = 0
         self.on_die = None
         self.annot: dict[str, str | None] = {}
+        self.tagged: dict[str, tuple[int, list, dict]] = {}   # id -> (pages, étiquettes carnet, de page)
         self.posts = 0                           # nombre total de requêtes d'écriture reçues   # pdf/epub importés : None, "lines", "glyph", "erased"
 
     def add(self, name, parent="", kind="notebook", folder=False, modified="2026-12-01T10:00:00Z"):
@@ -163,7 +192,11 @@ def serve(state: State, port: int):
                         state.on_die()
                     return
                 it = state.items[did]
-                if kind == "pdf":
+                if did in state.tagged:
+                    n, dt, pt = state.tagged[did]
+                    body = (real_pdf(n, did + it["ModifiedClient"] + state.texts[did]) if kind == "pdf"
+                            else make_tagged_rmdoc(did, n, dt, pt))
+                elif kind == "pdf":
                     body = b"%PDF-1.4 " + did.encode() + b" " + it["ModifiedClient"].encode() + b" " + \
                            state.texts[did].encode()
                 elif it["fileType"] in ("pdf", "epub"):

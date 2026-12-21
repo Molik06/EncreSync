@@ -61,30 +61,14 @@ class MyScriptError(RuntimeError):
 # ------------------------------------------------------------------ rmdoc
 def _page_order(z: zipfile.ZipFile) -> list[str]:
     """IDs des pages visibles, dans l'ordre d'affichage de la tablette."""
+    from .tags import page_order
     content = next((n for n in z.namelist() if n.endswith(".content")), None)
     if not content:
         return []
     try:
-        c = json.loads(z.read(content))
+        return page_order(json.loads(z.read(content)))
     except Exception:
         return []
-    cp = (c.get("cPages") or {}).get("pages")
-    if cp:
-        live = []
-        for n, p in enumerate(cp):
-            if not isinstance(p, dict) or "id" not in p:
-                continue
-            d = p.get("deleted")
-            if d and (not isinstance(d, dict) or d.get("value", 1)):
-                continue                                    # page supprimée
-            idx = p.get("idx")
-            live.append(((idx or {}).get("value", "") if isinstance(idx, dict) else "", n, p["id"]))
-        if live and all(t[0] for t in live):
-            live.sort(key=lambda t: (t[0], t[1]))           # ordre réel (index fractionnaire)
-        return [t[2] for t in live]
-    if c.get("pages"):
-        return [str(p) for p in c["pages"]]
-    return []
 
 
 def read_rmdoc(path: Path) -> list[PageContent]:

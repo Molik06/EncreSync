@@ -223,7 +223,7 @@ class MainWindow(QMainWindow):
             if self.cfg.auto_sync_on_connect:
                 self.start_sync()
 
-    def start_sync(self):
+    def start_sync(self, force_tags: bool = False):
         if self.busy() or not self.connected:
             return
         p = self.sync_page
@@ -232,7 +232,9 @@ class MainWindow(QMainWindow):
         p.current.setText("")
         for v in p.stat_labels.values():
             v.setText("–")
-        self.sync_worker = SyncWorker(self.cfg, self.tablet)
+        self.sync_worker = SyncWorker(self.cfg, self.tablet, force_tags=force_tags)
+        if force_tags:
+            self.go(0)
         self.sync_worker.log.connect(p.log.appendPlainText)
         self.sync_worker.progress.connect(p.on_progress)
         self.sync_worker.phase.connect(lambda s: p.phase.setText(s.upper()))
@@ -257,6 +259,8 @@ class MainWindow(QMainWindow):
         p.stat_labels["skipped"].setText(str(rep.skipped))
         p.stat_labels["moved"].setText(str(rep.moved))
         p.stat_labels["errors"].setText(str(len(rep.errors)))
+        if rep.tags_updated:
+            p.current.setText(p.current.text() + f"  ·  {rep.tags_updated} PDF avec signets mis à jour")
         p.stat_labels["errors"].setStyleSheet(f"color: {ACCENT_ERR if rep.errors else MUTED};")
         for w in rep.warnings:
             p.log.appendPlainText("⚠ " + w)

@@ -56,8 +56,9 @@ class SyncWorker(QThread):
     phase = Signal(str)
     done = Signal(object)  # SyncReport
 
-    def __init__(self, cfg: Config, tablet: Tablet):
+    def __init__(self, cfg: Config, tablet: Tablet, force_tags: bool = False):
         super().__init__()
+        self.force_tags = force_tags
         # copie profonde des matières : les modifier pendant une synchro est sans effet
         self.cfg = replace(cfg, mappings=[dict(m) for m in (cfg.mappings or [])])
         self.tablet, self._stop = tablet, False
@@ -77,7 +78,7 @@ class SyncWorker(QThread):
             self.phase.emit("Synchronisation")
             # Vue en lecture seule : la synchro ne PEUT PAS écrire sur la tablette.
             s = Syncer(self.cfg, ReadOnlyTablet(self.tablet), log=self._log, progress=self.progress.emit,
-                       should_stop=lambda: self._stop)
+                       should_stop=lambda: self._stop, force_tags=self.force_tags)
             rep = s.run()
             if (self.cfg.text_enabled and self.cfg.text_auto_after_sync and rep.updated_docs
                     and not rep.aborted and not self._stop):
