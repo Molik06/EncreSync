@@ -115,6 +115,15 @@ class Config:
     mappings: list = field(default_factory=list)
     known_folders: list = field(default_factory=list)   # cache [[chemin, id]] des dossiers tablette
 
+    # Tablette graphique (stylet de la Paper Pro -> PC)
+    stylet_mode: str = "pen"          # pen (stylet Windows) | mouse
+    stylet_monitor: int = 0           # index dans la liste des écrans (0 = principal)
+    stylet_orientation: str = "left"  # portrait | left | right
+    stylet_area: str = "screen"       # screen | tablet | stretch
+    stylet_pressure_full: int = 2048  # pression brute donnant 100 %
+    stylet_x_max: int = 11180         # limites du capteur, agrandies automatiquement à l'usage
+    stylet_y_max: int = 15360
+
     # Système
     start_minimized: bool = False
     launch_at_login: bool = False

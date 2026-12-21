@@ -42,12 +42,13 @@ def selftest() -> int:
         import readability  # noqa: F401
         import rmscene  # noqa: F401
 
-        from . import device, places, sync, text, ui, updater, webarticle, workers  # noqa: F401
+        from . import device, places, stylet, sync, text, ui, updater, webarticle, workers  # noqa: F401
         from .ui import (  # noqa: F401
             add_page,
             library_page,
             main_window,
             settings_page,
+            stylet_page,
             subjects_page,
             sync_page,
             updates,
@@ -59,6 +60,11 @@ def selftest() -> int:
         data = webarticle.build_epub(art)
         assert data[:2] == b"PK" and b"application/epub+zip" in data[:100]
         assert sync.safe_name("con.txt") == "_con.txt"
+        if sys.platform == "win32":                       # disposition mémoire des structures du stylet Windows
+            from . import stylet_win
+            sizes = stylet_win.struct_sizes()
+            assert sizes["POINTER_INFO"] == 96 and sizes["POINTER_PEN_INFO"] == 120, sizes
+            assert sizes["POINTER_TYPE_INFO"] == 152 and sizes["INPUT"] == 40, sizes
         try:                                              # la synchro ne doit jamais pouvoir écrire
             device.ReadOnlyTablet(device.Tablet()).upload  # noqa: B018 (doit lever AttributeError)
             return 1

@@ -77,6 +77,7 @@ Lance `EncreSync-Setup.exe`, coche tes options, clique **Installer**. L'installa
 | 📥 | **Ajouter** | Glisse des PDF et EPUB, ou colle l'adresse d'un article web : il arrive en EPUB propre, sans pubs. |
 | 🕓 | **Historique et corbeille** | Anciennes versions et fichiers retirés gardés 7 à 365 jours. |
 | 🔄 | **Mises à jour** | Vérification automatique, installation en un clic, retour à la version précédente. |
+| 🖊️ | **Tablette graphique** | Le stylet pilote ton PC par le câble : pression, inclinaison, survol et gomme, comme une Wacom. [Détails](#tablette-graphique). |
 | 🖼️ | **Fonds de veille** | Tes dessins comme écrans de veille aléatoires (outil séparé, [optionnel](#fonds-de-veille-optionnel)). |
 
 <table>
@@ -213,6 +214,16 @@ flowchart LR
 </details>
 
 <details>
+<summary><b>Tablette graphique : « la tablette demande un mot de passe » ou le stylet ne bouge pas</b></summary>
+
+- Page **Tablette graphique → Installer la clé SSH**, une seule fois. Le mot de passe root se tape dans la console qui s'ouvre.
+- Le mode développeur doit être activé sur la tablette (sans lui, pas de SSH).
+- Le trait n'a pas d'épaisseur variable : l'appli doit accepter les stylets Windows (Krita : **Réglages → Tablette → Windows Ink**). Sinon, choisis le mode **Souris**.
+- Le pointeur n'atteint pas un bord : trace une fois jusqu'aux 4 coins, les limites du capteur sont mesurées et enregistrées.
+
+</details>
+
+<details>
 <summary><b>Signaler un bug</b></summary>
 
 - **Réglages → Ouvrir le journal technique**, ou `%APPDATA%\EncreSync\encresync.log`.
@@ -220,6 +231,20 @@ flowchart LR
 - Une faille de sécurité se signale en privé : voir [SECURITY.md](SECURITY.md).
 
 </details>
+
+## Tablette graphique
+
+Le stylet de la Paper Pro devient un stylet pour Windows, par le câble USB, sans Wi-Fi ni compte.
+
+| | |
+|---|---|
+| **Ce qui passe** | Position, pression (4096 niveaux), inclinaison (±60°), survol, gomme, bouton latéral. Environ 570 rapports par seconde. |
+| **Applis** | Toute appli qui accepte les stylets Windows : Krita, OneNote, Photoshop, Xournal++, Whiteboard… Mode **Souris** pour les autres. |
+| **Réglages** | Écran, tenue (portrait ou paysage), zone utilisée, sensibilité à la pression. Activation aussi depuis l'icône près de l'horloge. |
+| **Tablette** | EncreSync lit seulement le stylet (`cat` de son périphérique, par SSH). Rien n'est modifié sur la tablette. La seule écriture est l'ajout de ta clé, une fois. |
+| **Prérequis** | Mode développeur activé, client OpenSSH de Windows (présent par défaut sur Windows 10 et 11). |
+
+La tablette continue d'afficher ce que tu traces : ouvre un carnet vierge dédié avant de commencer.
 
 ## Fonds de veille (optionnel)
 
@@ -284,7 +309,7 @@ encre/            l'application (PySide6)
   ui/             une page de l'interface par module
 installer/        EncreSync-Setup.exe (C#, .NET Framework inclus dans Windows)
 tools/            publication, visuels du README, outil des fonds de veille
-tests/            fausse tablette, 4 suites de tests, test de bout en bout Windows
+tests/            fausse tablette, 6 suites de tests, test de bout en bout Windows
 ```
 
 **Publier une version.** Incrémente `__version__` dans `encre/__init__.py`, ajoute la section correspondante dans le [CHANGELOG](CHANGELOG.md), pousse sur `main`. La CI vérifie le code sous Linux, construit et teste l'exe sous Windows (installation, mise à jour, désinstallation), publie une pré-version, la réinstalle depuis GitHub, puis la promeut en dernière version.

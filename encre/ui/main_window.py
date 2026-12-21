@@ -30,6 +30,7 @@ from ..workers import (
 from .add_page import AddPage
 from .library_page import LibraryPage
 from .settings_page import SettingsPage
+from .stylet_page import StyletPage
 from .subjects_page import SubjectsPage
 from .sync_page import SyncPage
 from .updates import Updates
@@ -73,12 +74,13 @@ class MainWindow(QMainWindow):
         self.library = LibraryPage(self)
         self.add_page = AddPage(self)
         self.subjects = SubjectsPage(self)
+        self.stylet = StyletPage(self)
         self.settings = SettingsPage(self)
         group = QButtonGroup(self)
         self.nav_buttons = []
         for i, (name, page) in enumerate((("Synchronisation", self.sync_page), ("Matières", self.subjects),
                                           ("Bibliothèque", self.library), ("Ajouter", self.add_page),
-                                          ("Réglages", self.settings))):
+                                          ("Tablette graphique", self.stylet), ("Réglages", self.settings))):
             self.stack.addWidget(page)
             b = QPushButton(name)
             b.setObjectName("nav")
@@ -114,6 +116,10 @@ class MainWindow(QMainWindow):
             a = QAction(text, self)
             a.triggered.connect(fn)
             m.addAction(a)
+        self.stylet_action = QAction("Tablette graphique", self)
+        self.stylet_action.setCheckable(True)
+        self.stylet_action.triggered.connect(lambda on: self.stylet.start() if on else self.stylet.stop())
+        m.addAction(self.stylet_action)
         u = QAction("Rechercher des mises à jour", self)
         u.triggered.connect(lambda: self.updates.check(silent=False))
         m.addAction(u)
@@ -126,6 +132,10 @@ class MainWindow(QMainWindow):
         self.tray.messageClicked.connect(self.updates.tray_message_clicked)
         self.tray.show()
         self._tray_menu = m
+
+    def stylet_changed(self, on: bool):
+        if self.tray:
+            self.stylet_action.setChecked(on)
 
     def notify(self, title: str, msg: str):
         if self.tray:
@@ -149,6 +159,7 @@ class MainWindow(QMainWindow):
             self.quit()
 
     def quit(self):
+        self.stylet.stop()
         self.watcher.stop()
         if self.sync_worker and self.sync_worker.isRunning():
             self.sync_worker.stop()
