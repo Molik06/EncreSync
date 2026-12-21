@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QMessageBox,
+    QProgressBar,
     QProgressDialog,
     QPushButton,
 )
@@ -221,6 +222,9 @@ class Updates(QObject):
         dlg.setAutoClose(False)
         dlg.setAutoReset(False)
         dlg.canceled.connect(self.worker.cancel)
+        bar = QProgressBar()
+        bar.setTextVisible(False)              # barre fine : le « 40 % » s'écrasait dessus
+        dlg.setBar(bar)
         if kind != "download":
             dlg.setRange(0, 0)
         self._dlg = dlg

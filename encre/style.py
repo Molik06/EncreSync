@@ -50,6 +50,9 @@ QPushButton#primary {{ background: {INK}; color: {SHEET}; border: 1px solid {INK
 QPushButton#primary:hover {{ background: #333; }}
 QPushButton#primary:disabled {{ background: #CFCBC3; border-color: #CFCBC3; color: {SHEET}; }}
 
+QDialog, QMessageBox, QProgressDialog, QInputDialog {{ background: {SHEET}; }}
+QMessageBox QLabel, QProgressDialog QLabel {{ color: {INK}; background: transparent; }}
+
 QFrame#card {{ background: {SHEET}; border: 1px solid {RULE}; border-radius: 10px; }}
 QFrame#drop {{ background: {SHEET}; border: 1.5px dashed #B9B5AD; border-radius: 10px; }}
 QFrame#drop[hover="true"] {{ border-color: {INK}; background: #FBFAF7; }}
@@ -86,6 +89,23 @@ QScrollBar::handle:vertical {{ background: #D6D3CC; border-radius: 4px; min-heig
 QScrollBar::add-line, QScrollBar::sub-line {{ height: 0; }}
 QScrollArea {{ border: none; background: transparent; }}
 """
+
+
+def apply_light(app) -> None:
+    """Thème clair imposé : en mode sombre, Windows donnerait un fond noir aux boîtes de dialogue (texte illisible)."""
+    from PySide6.QtGui import QPalette
+    try:
+        app.styleHints().setColorScheme(Qt.ColorScheme.Light)     # Qt 6.8+
+    except AttributeError:
+        pass
+    pal = QPalette()
+    for role, color in ((QPalette.Window, PAPER), (QPalette.Base, SHEET), (QPalette.AlternateBase, PAPER),
+                        (QPalette.Button, SHEET), (QPalette.ToolTipBase, SHEET), (QPalette.WindowText, INK),
+                        (QPalette.Text, INK), (QPalette.ButtonText, INK), (QPalette.ToolTipText, INK),
+                        (QPalette.PlaceholderText, MUTED), (QPalette.Highlight, INK),
+                        (QPalette.HighlightedText, SHEET)):
+        pal.setColor(role, QColor(color))
+    app.setPalette(pal)
 
 
 def qss() -> str:

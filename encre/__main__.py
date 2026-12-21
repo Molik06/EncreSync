@@ -107,7 +107,7 @@ def main() -> int:
     from PySide6.QtWidgets import QApplication
 
     from .config import Config, app_dir
-    from .style import app_icon, qss
+    from .style import app_icon, apply_light, qss
     from .ui import MainWindow
 
     QApplication.setHighDpiScaleFactorRoundingPolicy(Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
@@ -128,6 +128,7 @@ def main() -> int:
 
     app.setQuitOnLastWindowClosed(False)
     app.setWindowIcon(app_icon())
+    apply_light(app)
     app.setStyleSheet(qss())
     cfg = Config.load()
     w = MainWindow(cfg)

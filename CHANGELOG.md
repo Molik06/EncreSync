@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 1.4.1 — 2026-12-21
+- **Correction** : avec le thème sombre de Windows, le texte des fenêtres de mise à jour et des messages était invisible (noir sur fond noir). EncreSync impose désormais son thème clair partout.
+- La barre de progression des mises à jour n'affiche plus de pourcentage écrasé.
+
 ## 1.4.0 — 2026-12-21
 - **Tablette graphique** (nouvelle page) : le stylet de la Paper Pro pilote le PC par le câble USB. Stylet Windows avec pression, inclinaison, survol, gomme et bouton latéral, ou mode souris. Choix de l'écran, de la tenue (portrait ou paysage), de la zone et de la sensibilité. Activation aussi depuis l'icône près de l'horloge.
 - Lecture seule du stylet par SSH : rien n'est modifié sur la tablette. Installation de la clé SSH en un clic, mot de passe tapé dans une console, jamais vu par EncreSync.
