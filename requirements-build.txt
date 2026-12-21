@@ -10,13 +10,13 @@ shiboken6==6.12.1
 requests==2.34.2
 certifi==2026.11.20
 charset_normalizer==3.5.3
-idna==3.21
-urllib3==2.8.0
+idna==3.22
+urllib3==2.8.1
 rmscene==0.8.0
 packaging==23.2
-pypdf==6.17.0
+pypdf==7.4.1
 lxml==6.2.1
-lxml_html_clean==0.4.7
+lxml_html_clean==0.4.8
 cssselect==1.6.0
 chardet==7.7.0
 readability-lxml==0.8.4.1
@@ -26,4 +26,4 @@ altgraph==0.17.5
 pefile==2024.8.26
 pywin32-ctypes==0.2.3
 setuptools==84.2.1
-ruff==0.17.6
+ruff==0.17.8
